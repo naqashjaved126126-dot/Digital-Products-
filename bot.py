@@ -10,7 +10,12 @@ from telegram.ext import (
 
 BOT_TOKEN = os.environ["BOT_TOKEN"]
 ADMIN_ID = int(os.environ["ADMIN_ID"])
-VAULT_CHAT_ID = int(os.environ.get("VAULT_CHAT_ID", "0"))  # e.g. -1006002650996
+VAULT_CHAT_ID = int(os.environ.get("VAULT_CHAT_ID", "-1006002650996"))  # Digital Products Vault[span_1](start_span)[span_1](end_span)
+PAYMENT_INFO = os.environ.get(
+    "PAYMENT_INFO",
+    "EasyPaisa: 03XXXXXXXXX (Account Name)\nSadaPay: 03XXXXXXXXX (Account Name)",
+)
+DEBUG_VAULT = os.environ.get("DEBUG_VAULT", "1") == "1"
 PRODUCTS_FILE = "products.json"
 
 DEFAULT_PRODUCTS = {
@@ -83,14 +88,14 @@ async def on_vault_post(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not msg:
         return
 
-    # Temporary debug so we can verify exact channel chat_id
-    try:
-        await context.bot.send_message(
-            ADMIN_ID,
-            f"DEBUG chat_id={msg.chat_id} type={msg.chat.type} vault_env={VAULT_CHAT_ID}"
-        )
-    except Exception:
-        pass
+    if DEBUG_VAULT:
+        try:
+            await context.bot.send_message(
+                ADMIN_ID,
+                f"DEBUG chat_id={msg.chat_id} type={msg.chat.type} vault_env={VAULT_CHAT_ID}"
+            )
+        except Exception:
+            pass
 
     if VAULT_CHAT_ID != 0 and msg.chat_id != VAULT_CHAT_ID:
         return
@@ -214,7 +219,7 @@ async def on_buy(update: Update, context: ContextTypes.DEFAULT_TYPE):
     buyer_id = q.from_user.id
     if product.get("price_pkr", 0) == 0:
         file_id = product["file_id"]
-        if file_id == "REPLACE_WITH_FILE_ID":
+        if not file_id or file_id == "REPLACE_WITH_FILE_ID":
             await q.message.reply_text("Yeh free item abhi upload hona baqi hai. Thori dair baad try karein.")
             return
         await context.bot.send_document(
@@ -227,7 +232,8 @@ async def on_buy(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     PENDING_ORDERS[buyer_id] = prod_key
     await q.message.reply_text(
-        f"Selected: {product['title']} ({format_price(product)})\n"
+        f"Selected: {product['title']} ({format_price(product)})\n\n"
+        f"Payment Accounts:\n{PAYMENT_INFO}\n\n"
         "Payment bhej kar screenshot yahan upload karein."
     )
 
@@ -236,6 +242,7 @@ async def on_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if user_id not in PENDING_ORDERS:
         return
     prod_key = PENDING_ORDERS[user_id]
+    product = PRODUCTS.get(prod_key, {})
     photo_id = update.message.photo[-1].file_id
 
     keyboard = [[
@@ -245,7 +252,10 @@ async def on_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await context.bot.send_photo(
         chat_id=ADMIN_ID,
         photo=photo_id,
-        caption=f"Order from {user_id} | Product: {prod_key}",
+        caption=(
+            f"Order from {user_id}\n"
+            f"Product: {product.get('title', prod_key)} ({format_price(product)})"
+        ),
         reply_markup=InlineKeyboardMarkup(keyboard),
     )
     await update.message.reply_text("Screenshot admin ko bhej diya gaya hai. Approval ka wait karein.")
@@ -262,7 +272,10 @@ async def on_admin_decision(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     if action == "approve":
         prod_key = parts[2]
-        product = PRODUCTS[prod_key]
+        product = PRODUCTS.get(prod_key)
+        if not product or not product.get("file_id") or product["file_id"] == "REPLACE_WITH_FILE_ID":
+            await q.edit_message_caption(caption=f"FAILED: Missing file_id for {prod_key}")
+            return
         await context.bot.send_document(
             chat_id=buyer_id,
             document=product["file_id"],
@@ -270,7 +283,7 @@ async def on_admin_decision(update: Update, context: ContextTypes.DEFAULT_TYPE):
             protect_content=product.get("protect", False),
         )
         PENDING_ORDERS.pop(buyer_id, None)
-        await q.edit_message_caption(caption=f"APPROVED for {buyer_id} ({prod_key})")
+        await q.edit_message_caption(caption=f"APPROVED for {buyer_id} ({product['title']})")
     else:
         PENDING_ORDERS.pop(buyer_id, None)
         await q.edit_message_caption(caption=f"REJECTED for {buyer_id}")
