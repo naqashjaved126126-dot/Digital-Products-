@@ -13,7 +13,7 @@ ADMIN_ID = int(os.environ["ADMIN_ID"])
 VAULT_CHAT_ID = int(os.environ.get("VAULT_CHAT_ID", "-1006002650996"))  # Digital Products Vault[span_1](start_span)[span_1](end_span)
 PAYMENT_INFO = os.environ.get(
     "PAYMENT_INFO",
-    "EasyPaisa: 03XXXXXXXXX (Account Name)\nSadaPay: 03XXXXXXXXX (Account Name)",
+    "EasyPaisa: 03112200188 (Naqash Javed)\nSadaPay: 03165415043 (Muhammad Absham)",
 )
 DEBUG_VAULT = os.environ.get("DEBUG_VAULT", "1") == "1"
 PRODUCTS_FILE = "products.json"
