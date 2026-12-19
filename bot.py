@@ -12,7 +12,7 @@ ADMIN_ID = int(os.environ["ADMIN_ID"])
 
 PRODUCTS = {
     "pack1": {
-        "title": "",
+        "title": "Daak Suit",
         "price": "Free",
         "file_id": "BQACAgQAAyEFAAMBZckvdAADBGsms-HYyGRGB5sFhB3E0tnb97ISAAIOIgAC0lA5UejjjVl0tKFFPQQ",
         "protect": True,
