@@ -25,12 +25,6 @@ DEFAULT_PRODUCTS = {
         "file_id": "BQACAgQAAyEFAAMBZckvdAADBGsms-HYyGRGB5sFhB3E0tnb97ISAAIOIgAC0lA5UejjjVl0tKFFPQQ",
         "protect": False,
     },
-    "pack2": {
-        "title": "Creator Checklist & Templates",
-        "price_pkr": 300,
-        "file_id": "REPLACE_WITH_FILE_ID",
-        "protect": False,
-    },
 }
 
 def load_products() -> dict:
